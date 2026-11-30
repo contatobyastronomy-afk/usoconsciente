@@ -28,6 +28,36 @@ document.addEventListener('DOMContentLoaded', function () {
     let dragMoved = false;
     let isDraggingPin = false;
 
+    // Keep the interactive layer exactly over the real image bounds.
+    function ajustarMapaAoViewport() {
+        if (!mapImage || !mapViewport || !mapContainer ||
+            !mapImage.naturalWidth || !mapImage.naturalHeight) return;
+
+        const viewportRect = mapViewport.getBoundingClientRect();
+        const fator = Math.min(
+            viewportRect.width / mapImage.naturalWidth,
+            viewportRect.height / mapImage.naturalHeight
+        );
+
+        const largura = mapImage.naturalWidth * fator;
+        const altura = mapImage.naturalHeight * fator;
+
+        mapContainer.style.width = largura + 'px';
+        mapContainer.style.height = altura + 'px';
+
+        translateX = (viewportRect.width - largura) / 2;
+        translateY = (viewportRect.height - altura) / 2;
+        aplicarTransform();
+    }
+
+    if (mapImage) {
+        if (mapImage.complete && mapImage.naturalWidth) {
+            ajustarMapaAoViewport();
+        } else {
+            mapImage.addEventListener('load', ajustarMapaAoViewport, { once: true });
+        }
+        window.addEventListener('resize', () => { scale = 1; ajustarMapaAoViewport(); });
+    }
     function aplicarTransform() {
         if (!mapContainer) return;
         mapContainer.style.transform =
@@ -61,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
         setScale(scale / 1.3, rect.left + rect.width / 2, rect.top + rect.height / 2);
     });
     if (btnReset) btnReset.addEventListener('click', () => {
-        scale = 1; translateX = 0; translateY = 0;
+        scale = 1; if (mapImage && mapImage.naturalWidth) ajustarMapaAoViewport(); else { translateX = 0; translateY = 0; }
         aplicarTransform();
     });
 

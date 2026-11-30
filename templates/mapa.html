@@ -129,5 +129,5 @@
     window.IS_ADMIN = {{ 'true' if current_is_admin else 'false' }};
     window.HAS_MAP = {{ 'true' if img_mapa else 'false' }};
 </script>
-<script src="{{ url_for('static', filename='js/mapa.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mapa.js') }}?v=20261130-map-align"></script>
 {% endblock %}
