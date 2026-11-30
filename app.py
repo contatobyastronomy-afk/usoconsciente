@@ -101,15 +101,10 @@ def init_db():
         )
     """)
 
-    # Migração: adiciona colunas status e contato se a tabela já existia
-    try:
-        cursor.execute("ALTER TABLE map_pins ADD COLUMN status TEXT")
-    except psycopg2.errors.DuplicateColumn:
-        conn.rollback()
-    try:
-        cursor.execute("ALTER TABLE map_pins ADD COLUMN contato TEXT")
-    except psycopg2.errors.DuplicateColumn:
-        conn.rollback()
+    # Migração idempotente: não provoca erro quando as colunas já existem.
+    # Evita rollback da transação que também contém a criação das tabelas.
+    cursor.execute("ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS status TEXT")
+    cursor.execute("ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS contato TEXT")
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS tips (
