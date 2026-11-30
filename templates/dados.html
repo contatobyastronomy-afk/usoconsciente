@@ -96,10 +96,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 callbacks: {
                     label: function(context) {
                         const value = Number(context.raw || 0);
-                        const pct = context.dataset.type === 'bar' ? null : (value / total * 100);
-                        return pct === null
-                            ? ' ' + value + ' horas'
-                            : ' ' + value + ' estudantes (' + pct.toFixed(1).replace('.', ',') + '%)';
+                        if (context.chart.canvas.id === 'chartTempoUso') return ' ' + value + ' horas por dia (média estimada)';
+                        const pct = value / total * 100;
+                        return ' ' + value + ' estudantes (' + pct.toFixed(1).replace('.', ',') + '%)';
                     }
                 }
             }
@@ -132,7 +131,7 @@ document.addEventListener('DOMContentLoaded', function () {
     new Chart(document.getElementById('chartSalaAula'), {
         type: 'doughnut',
         data: {
-            labels: ['Baixo', 'Moderado', 'Alto', 'Extremamente alto'],
+            labels: ['Baixo — 5', 'Moderado — 9', 'Alto — 18', 'Extremamente alto — 54'],
             datasets: [{ data: [5, 9, 18, 54], backgroundColor: ['#36b7a0', '#e6c15a', '#ed9652', '#e45b69'], borderColor: '#192438', borderWidth: 3, hoverOffset: 5 }]
         },
         options: { ...common, cutout: '58%' }
@@ -141,7 +140,7 @@ document.addEventListener('DOMContentLoaded', function () {
     new Chart(document.getElementById('chartSaudeMental'), {
         type: 'doughnut',
         data: {
-            labels: ['Risco baixo', 'Risco moderado', 'Risco elevado'],
+            labels: ['Risco baixo — 6', 'Risco moderado — 17', 'Risco elevado — 63'],
             datasets: [{ data: [6, 17, 63], backgroundColor: ['#36b7a0', '#e6c15a', '#e45b69'], borderColor: '#192438', borderWidth: 3, hoverOffset: 5 }]
         },
         options: { ...common, cutout: '58%' }
