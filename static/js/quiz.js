@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (indiceAtual < perguntas.length) {
                 carregarPergunta();
             } else {
-                salvarRespostas().then(() => mostrarResultado()).catch(() => { mostrarResultado('Não foi possível registrar suas respostas. Seu resultado foi calculado, mas não entrou nos gráficos.'); });
+                salvarRespostas().then(data => mostrarResultado(data.points_awarded ? '✓ Respostas registradas anonimamente. Você ganhou 10 pontos na sua primeira conclusão do quiz!' : '✓ Respostas registradas anonimamente. A recompensa do quiz já foi recebida anteriormente.')).catch(() => { mostrarResultado('Não foi possível registrar suas respostas. Seu resultado foi calculado, mas não entrou nos gráficos.'); });
             }
         }, 400);
     }
@@ -190,6 +190,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || 'Falha ao registrar respostas');
+        return data;
     }
 
     function mostrarResultado(aviso = '') {
