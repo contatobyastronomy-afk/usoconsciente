@@ -8,7 +8,7 @@
     </header>
 
     <div class="dados-notice {% if research.is_real %}dados-real{% endif %}" role="note">
-        <strong>{% if research.is_real %}Dados reais — respostas do quiz{% else %}Dados fictícios / estimados{% endif %} ? {{ research.total }} participantes</strong>
+        <strong>{% if research.is_real %}Dados reais — respostas do quiz{% else %}Dados fictícios / estimados{% endif %} • {{ research.total }} participantes</strong>
         <span>{% if research.is_real %}Respostas anônimas concluídas no quiz. A média de horas é estimada pelo ponto médio de cada faixa selecionada.{% else %}Ainda não há respostas válidas do quiz. Os valores exibidos são estimativas ilustrativas, não resultados de uma pesquisa de campo.{% endif %}</span>
     </div>
 
