@@ -18,9 +18,27 @@
         <article class="chart-box"><h3>Dicas</h3><p>Publicar e remover dicas e orientações do projeto.</p><a class="btn-primary" href="{{ url_for('dicas') }}">Gerenciar dicas</a></article>
         <article class="chart-box"><h3>Mapa</h3><p>Adicionar, editar, mover e remover pontos do mapa do campus.</p><a class="btn-primary" href="{{ url_for('mapa') }}">Gerenciar mapa</a></article>
     </div>
+
+    <section class="admin-panel glass">
+        <h3>Solicitações da loja</h3>
+        {% if pending_redemptions %}
+            {% for item in pending_redemptions %}
+            <div class="admin-redemption-row">
+                <div><strong>{{ item.nome }}</strong><span>{{ item.titulo }} • {{ item.cost }} pontos</span></div>
+                <div class="admin-redemption-actions">
+                    <form method="POST" action="{{ url_for('review_redemption', redemption_id=item.id) }}"><input type="hidden" name="action" value="approve"><button class="btn-primary" type="submit">Aprovar</button></form>
+                    <form method="POST" action="{{ url_for('review_redemption', redemption_id=item.id) }}" onsubmit="return confirm('Recusar e devolver os pontos?');"><input type="hidden" name="action" value="reject"><button class="btn-delete" type="submit">Recusar</button></form>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>Nenhuma solicitação pendente.</p>
+        {% endif %}
+    </section>
+
     <section class="admin-panel glass">
         <h3>Próxima etapa: presença e pontos</h3>
-        <p>Planejamento: participantes poderão confirmar presença em eventos com a conta do site. O sistema registrará a presença e acumulará pontos por participação. A finalidade e as recompensas dos pontos ser?o definidas antes de ativar essa função.</p>
+        <p>Planejamento: participantes poderão confirmar presença em eventos com a conta do site. O sistema registrará a presença e acumulará pontos por participação. A finalidade e as recompensas dos pontos serão definidas antes de ativar essa função.</p>
         <span class="admin-roadmap-status">Em planejamento — ainda não disponível</span>
     </section>
 </section>

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="store-section">
+    <header class="page-header">
+        <span class="store-eyebrow">USOCONSCIENTE • RECOMPENSAS</span>
+        <h2>Loja de <span class="highlight">Recompensas</span></h2>
+        <p>Participe, aprenda e acumule pontos para desbloquear conquistas.</p>
+    </header>
+
+    <section class="points-wallet glass">
+        <div>
+            <span class="wallet-label">SEU SALDO</span>
+            <strong>{{ balance }} <small>pontos</small></strong>
+            <p>Você ganha 10 pontos ao concluir o quiz pela primeira vez.</p>
+        </div>
+        <div class="wallet-icon" aria-hidden="true">✦</div>
+    </section>
+
+    <div class="store-section-heading">
+        <h3>Recompensas digitais</h3>
+        <p>Escolha uma recompensa e envie seu pedido para análise da equipe.</p>
+    </div>
+    <div class="store-grid">
+        {% for reward in rewards %}
+        <article class="store-card glass">
+            <div class="store-reward-icon" aria-hidden="true">{% if reward.code == 'selo_consciente' %}🏅{% elif reward.code == 'certificado_participacao' %}📜{% else %}🌟{% endif %}</div>
+            <h3>{{ reward.title }}</h3>
+            <p>{{ reward.description }}</p>
+            <div class="store-card-footer">
+                <strong>{{ reward.cost }} pontos</strong>
+                <form method="POST" action="{{ url_for('redeem_reward', reward_id=reward.id) }}" onsubmit="return confirm('Enviar solicitação desta recompensa? Os pontos serão descontados enquanto o pedido estiver em análise.');">
+                    <button class="btn-primary" type="submit" {% if balance < reward.cost %}disabled{% endif %}>Solicitar</button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <section class="store-locked glass" aria-label="Materiais escolares em breve">
+        <div class="locked-icon">🔒</div>
+        <div>
+            <span class="locked-tag">EM BREVE</span>
+            <h3>Materiais escolares</h3>
+            <p>Cadernos, canetas, marca-textos e kits de papelaria. Esta categoria está bloqueada até que o projeto tenha parceiros e estoque confirmados.</p>
+        </div>
+        <span class="locked-status">Indisponível</span>
+    </section>
+
+    <div class="store-lower-grid">
+        <section class="store-history glass">
+            <h3>Histórico de pontos</h3>
+            {% if history %}
+                {% for item in history %}
+                <div class="points-history-row">
+                    <span>{{ item.reason }}<small>{{ item.created_at.strftime('%d/%m/%Y') if item.created_at else '' }}</small></span>
+                    <strong class="{% if item.points > 0 %}points-positive{% else %}points-negative{% endif %}">{% if item.points > 0 %}+{% endif %}{{ item.points }}</strong>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="store-empty">Seu histórico aparecerá aqui quando você ganhar ou utilizar pontos.</p>
+            {% endif %}
+        </section>
+        <section class="store-history glass">
+            <h3>Meus resgates</h3>
+            {% if redemptions %}
+                {% for item in redemptions %}
+                <div class="points-history-row">
+                    <span>{{ item.title }}<small>{{ item.created_at.strftime('%d/%m/%Y') if item.created_at else '' }}</small></span>
+                    <strong class="redemption-status status-{{ item.status }}">{% if item.status == 'pending' %}Em análise{% elif item.status == 'approved' %}Aprovado{% else %}Recusado{% endif %}</strong>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="store-empty">Você ainda não solicitou recompensas.</p>
+            {% endif %}
+        </section>
+    </div>
+    <p class="store-footnote">Os pontos não têm valor em dinheiro. Recompensas dependem de disponibilidade e aprovação da equipe.</p>
+</section>
+{% endblock %}
