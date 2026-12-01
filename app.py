@@ -1,4 +1,5 @@
 import os
+import base64
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from functools import wraps
@@ -8,6 +9,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "troque-essa-chave-secreta-2026")
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 # ========================================================
 # 👑 LISTA DE ADMINISTRADORES
@@ -108,6 +110,7 @@ def init_db():
     cursor.execute("ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS contato TEXT")
     cursor.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS datas TEXT")
     cursor.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS dia_todo BOOLEAN DEFAULT FALSE")
+    cursor.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS imagem TEXT")
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS tips (
@@ -371,6 +374,22 @@ def evento():
         dia_todo = request.form.get('dia_todo') == 'on'
         local = request.form.get('local', '').strip()
         descricao = request.form.get('descricao', '').strip()
+        imagem = request.files.get('imagem')
+        imagem_data = None
+        if imagem and imagem.filename:
+            extensao = os.path.splitext(imagem.filename)[1].lower()
+            tipos_permitidos = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
+            if extensao not in tipos_permitidos or imagem.mimetype != tipos_permitidos[extensao]:
+                flash("Imagem inválida. Envie JPG, PNG ou WebP.", "erro")
+                return redirect(url_for('evento'))
+            conteudo = imagem.read(4 * 1024 * 1024 + 1)
+            if len(conteudo) > 4 * 1024 * 1024:
+                flash("A imagem deve ter no máximo 4 MB.", "erro")
+                return redirect(url_for('evento'))
+            if not conteudo:
+                flash("O arquivo de imagem está vazio.", "erro")
+                return redirect(url_for('evento'))
+            imagem_data = "data:" + tipos_permitidos[extensao] + ";base64," + base64.b64encode(conteudo).decode("ascii")
 
         datas_validas = []
         for valor in datas:
@@ -387,8 +406,8 @@ def evento():
             conn = get_db_connection()
             cursor = conn.cursor()
             cursor.execute(
-                "INSERT INTO events (titulo, data, hora, local, descricao, datas, dia_todo) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (titulo, datas_validas[0], hora, local, descricao, json.dumps(datas_validas), dia_todo)
+                "INSERT INTO events (titulo, data, hora, local, descricao, datas, dia_todo, imagem) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                (titulo, datas_validas[0], hora, local, descricao, json.dumps(datas_validas), dia_todo, imagem_data)
             )
             conn.commit()
             cursor.close()
@@ -398,7 +417,7 @@ def evento():
 
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT id, titulo, data, hora, local, descricao, datas, dia_todo FROM events ORDER BY data ASC")
+    cursor.execute("SELECT id, titulo, data, hora, local, descricao, datas, dia_todo, imagem FROM events ORDER BY data ASC")
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -427,7 +446,8 @@ def evento():
         events.append({
             'id': r[0], 'titulo': r[1], 'data': ', '.join(formatted_dates),
             'dia': dia, 'mes': mes, 'hora': r[3] or '',
-            'dia_todo': bool(r[7]), 'local': r[4] or '', 'descricao': r[5] or ''
+            'dia_todo': bool(r[7]), 'local': r[4] or '', 'descricao': r[5] or '',
+            'imagem': r[8] or ''
         })
 
     return render_template('evento.html', events=events)

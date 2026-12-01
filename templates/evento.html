@@ -10,7 +10,7 @@
     {% if current_is_admin %}
     <div class="admin-panel glass">
         <h3>➕ Publicar Novo Evento</h3>
-        <form method="POST" action="/evento" class="event-form" id="event-form">
+        <form method="POST" action="/evento" class="event-form" id="event-form" enctype="multipart/form-data">
             <div class="form-group">
                 <label>Título</label>
                 <input type="text" name="titulo" placeholder="Ex: Apresentação Final" required>
@@ -37,6 +37,14 @@
                 </div>
             </div>
             <div class="form-group">
+                <label for="event-image">Foto do evento (opcional)</label>
+                <input type="file" name="imagem" id="event-image" accept="image/jpeg,image/png,image/webp">
+                <small class="event-form-help">JPG, PNG ou WebP; até 4 MB.</small>
+                <div id="event-image-preview-wrap" class="event-image-preview-wrap" hidden>
+                    <img id="event-image-preview" alt="Pré-visualização da foto do evento">
+                </div>
+            </div>
+            <div class="form-group">
                 <label>Local</label>
                 <input type="text" name="local" placeholder="Ex: Auditório IFS Lagarto">
             </div>
@@ -58,6 +66,9 @@
                     <span class="event-month">{{ event.mes }}</span>
                 </div>
                 <div class="event-info">
+                    {% if event.imagem %}
+                    <img class="event-card-image" src="{{ event.imagem }}" alt="Foto do evento {{ event.titulo }}" loading="lazy">
+                    {% endif %}
                     <h3>{{ event.titulo }}</h3>
                     <p class="event-meta">
                         📅 {{ event.data }}
@@ -87,6 +98,36 @@
     const allDay = document.getElementById('event-all-day');
     const timeWrap = document.getElementById('event-time-wrap');
     const timeInput = document.getElementById('event-time');
+    const imageInput = document.getElementById('event-image');
+    const imagePreview = document.getElementById('event-image-preview');
+    const imagePreviewWrap = document.getElementById('event-image-preview-wrap');
+    let previewUrl = null;
+
+    imageInput.addEventListener('change', () => {
+        const file = imageInput.files[0];
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        if (!file) {
+            imagePreviewWrap.hidden = true;
+            imagePreview.removeAttribute('src');
+            return;
+        }
+        if (file.size > 4 * 1024 * 1024) {
+            alert('A imagem deve ter no máximo 4 MB.');
+            imageInput.value = '';
+            imagePreviewWrap.hidden = true;
+            return;
+        }
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            alert('Escolha uma imagem JPG, PNG ou WebP.');
+            imageInput.value = '';
+            imagePreviewWrap.hidden = true;
+            return;
+        }
+        previewUrl = URL.createObjectURL(file);
+        imagePreview.src = previewUrl;
+        imagePreviewWrap.hidden = false;
+    });
 
     function refreshRemoveButtons() {
         const rows = list.querySelectorAll('.event-date-row');

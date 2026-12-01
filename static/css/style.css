@@ -1958,3 +1958,17 @@ footer {
     .event-date-row { gap: 8px; }
     .btn-date-remove { min-width: 44px; padding: 10px; }
 }
+
+
+/* Event cover photos */
+.event-image-preview-wrap { margin-top: 12px; }
+.event-image-preview-wrap img {
+    display: block; width: 100%; max-height: 260px; object-fit: cover;
+    border-radius: 14px; border: 1px solid var(--glass-border);
+}
+.event-card-image {
+    display: block; width: 100%; max-height: 280px; object-fit: cover;
+    border-radius: 14px; margin: 0 0 1rem;
+}
+.event-card.glass { overflow: hidden; }
+.event-form input[type="file"] { width: 100%; max-width: 100%; }
