@@ -106,6 +106,8 @@ def init_db():
     # Evita rollback da transação que também contém a criação das tabelas.
     cursor.execute("ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS status TEXT")
     cursor.execute("ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS contato TEXT")
+    cursor.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS datas TEXT")
+    cursor.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS dia_todo BOOLEAN DEFAULT FALSE")
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS tips (
@@ -361,19 +363,32 @@ def evento():
             return redirect(url_for('evento'))
 
         titulo = request.form.get('titulo', '').strip()
-        data = request.form.get('data', '').strip()
+        datas = sorted(set(d.strip() for d in request.form.getlist('datas') if d.strip()))
+        # Compatibilidade com formulários antigos.
+        if not datas and request.form.get('data', '').strip():
+            datas = [request.form.get('data').strip()]
         hora = request.form.get('hora', '').strip()
+        dia_todo = request.form.get('dia_todo') == 'on'
         local = request.form.get('local', '').strip()
         descricao = request.form.get('descricao', '').strip()
 
-        if not titulo or not data:
-            flash("Título e data são obrigatórios.", "erro")
+        datas_validas = []
+        for valor in datas:
+            try:
+                datas_validas.append(datetime.strptime(valor, '%Y-%m-%d').strftime('%Y-%m-%d'))
+            except ValueError:
+                pass
+
+        if not titulo or not datas_validas:
+            flash("Informe o título e pelo menos uma data válida.", "erro")
         else:
+            import json
+            hora = '' if dia_todo else hora
             conn = get_db_connection()
             cursor = conn.cursor()
             cursor.execute(
-                "INSERT INTO events (titulo, data, hora, local, descricao) VALUES (%s, %s, %s, %s, %s)",
-                (titulo, data, hora, local, descricao)
+                "INSERT INTO events (titulo, data, hora, local, descricao, datas, dia_todo) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (titulo, datas_validas[0], hora, local, descricao, json.dumps(datas_validas), dia_todo)
             )
             conn.commit()
             cursor.close()
@@ -383,7 +398,7 @@ def evento():
 
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT id, titulo, data, hora, local, descricao FROM events ORDER BY data ASC")
+    cursor.execute("SELECT id, titulo, data, hora, local, descricao, datas, dia_todo FROM events ORDER BY data ASC")
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -391,16 +406,28 @@ def evento():
     meses = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
     events = []
     for r in rows:
+        import json
         try:
-            dt = datetime.strptime(r[2], '%Y-%m-%d')
-            dia = dt.strftime('%d')
-            mes = meses[dt.month - 1]
-            data_fmt = dt.strftime('%d/%m/%Y')
-        except Exception:
-            dia, mes, data_fmt = '?', '???', r[2]
+            event_dates = json.loads(r[6]) if r[6] else [r[2]]
+            if not isinstance(event_dates, list) or not event_dates:
+                event_dates = [r[2]]
+        except (ValueError, TypeError):
+            event_dates = [r[2]]
+        formatted_dates = []
+        for value in event_dates:
+            try:
+                formatted_dates.append(datetime.strptime(value, '%Y-%m-%d').strftime('%d/%m/%Y'))
+            except (ValueError, TypeError):
+                formatted_dates.append(str(value))
+        try:
+            dt = datetime.strptime(event_dates[0], '%Y-%m-%d')
+            dia, mes = dt.strftime('%d'), meses[dt.month - 1]
+        except (ValueError, TypeError):
+            dia, mes = '?', '???'
         events.append({
-            'id': r[0], 'titulo': r[1], 'data': data_fmt, 'dia': dia, 'mes': mes,
-            'hora': r[3] or '', 'local': r[4] or '', 'descricao': r[5] or ''
+            'id': r[0], 'titulo': r[1], 'data': ', '.join(formatted_dates),
+            'dia': dia, 'mes': mes, 'hora': r[3] or '',
+            'dia_todo': bool(r[7]), 'local': r[4] or '', 'descricao': r[5] or ''
         })
 
     return render_template('evento.html', events=events)

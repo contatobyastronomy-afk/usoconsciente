@@ -10,19 +10,30 @@
     {% if current_is_admin %}
     <div class="admin-panel glass">
         <h3>➕ Publicar Novo Evento</h3>
-        <form method="POST" action="/evento" class="event-form">
-            <div class="form-row">
-                <div class="form-group">
-                    <label>Título</label>
-                    <input type="text" name="titulo" placeholder="Ex: Apresentação Final" required>
+        <form method="POST" action="/evento" class="event-form" id="event-form">
+            <div class="form-group">
+                <label>Título</label>
+                <input type="text" name="titulo" placeholder="Ex: Apresentação Final" required>
+            </div>
+            <div class="form-group">
+                <label>Datas do evento</label>
+                <div id="event-dates" class="event-dates">
+                    <div class="event-date-row">
+                        <input type="date" name="datas" required aria-label="Data do evento">
+                        <button type="button" class="btn-date-remove" aria-label="Remover data" disabled>&#8722;</button>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label>Data</label>
-                    <input type="date" name="data" required>
-                </div>
-                <div class="form-group">
-                    <label>Hora</label>
-                    <input type="time" name="hora">
+                <button type="button" class="btn-add-date" id="add-event-date">&#43; Adicionar outro dia</button>
+                <small class="event-form-help">Adicione quantos dias forem necessários para este mesmo evento.</small>
+            </div>
+            <div class="form-group">
+                <label>Horário</label>
+                <label class="event-all-day">
+                    <input type="checkbox" name="dia_todo" id="event-all-day">
+                    <span>Evento durante o dia todo</span>
+                </label>
+                <div id="event-time-wrap">
+                    <input type="time" name="hora" id="event-time">
                 </div>
             </div>
             <div class="form-group">
@@ -69,4 +80,37 @@
         {% endif %}
     </div>
 </section>
+<script>
+(() => {
+    const list = document.getElementById('event-dates');
+    const add = document.getElementById('add-event-date');
+    const allDay = document.getElementById('event-all-day');
+    const timeWrap = document.getElementById('event-time-wrap');
+    const timeInput = document.getElementById('event-time');
+
+    function refreshRemoveButtons() {
+        const rows = list.querySelectorAll('.event-date-row');
+        rows.forEach(row => row.querySelector('.btn-date-remove').disabled = rows.length === 1);
+    }
+    add.addEventListener('click', () => {
+        const row = document.createElement('div');
+        row.className = 'event-date-row';
+        const input = document.createElement('input');
+        input.type = 'date'; input.name = 'datas'; input.required = true;
+        input.setAttribute('aria-label', 'Data do evento');
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'btn-date-remove';
+        remove.textContent = '\u2212'; remove.setAttribute('aria-label', 'Remover data');
+        remove.addEventListener('click', () => { row.remove(); refreshRemoveButtons(); });
+        row.append(input, remove);
+        list.appendChild(row);
+        refreshRemoveButtons();
+    });
+    allDay.addEventListener('change', () => {
+        timeWrap.hidden = allDay.checked;
+        timeInput.disabled = allDay.checked;
+        if (allDay.checked) timeInput.value = '';
+    });
+})();
+</script>
 {% endblock %}
