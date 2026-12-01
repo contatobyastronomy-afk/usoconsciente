@@ -15,6 +15,7 @@ app.secret_key = os.environ.get("SECRET_KEY", "troque-essa-chave-secreta-2026")
 ADMIN_EMAILS = [
     "thierry@ifs.edu.br",
     "admin@usoconsciente.com",
+    "contatobyastronomy@gmail.com",
 ]
 
 # ========================================================
