@@ -343,15 +343,15 @@ def dados():
             activities = [int(x.strip()) for x in request.form.get('activity_counts', '').split(',')]
             is_real = request.form.get('is_real') == 'on'
             if total < 1 or not 0 <= hours <= 24:
-                raise ValueError("Informe um total positivo e uma m?dia entre 0 e 24 horas.")
+                raise ValueError("Informe um total positivo e uma média entre 0 e 24 horas.")
             if len(classroom) != 4 or len(mental) != 4 or len(activities) != 5:
-                raise ValueError("Confira a quantidade de n?meros em cada distribui??o.")
+                raise ValueError("Confira a quantidade de números em cada distribuição.")
             if any(n < 0 for n in classroom + mental + activities):
-                raise ValueError("As quantidades n?o podem ser negativas.")
+                raise ValueError("As quantidades não podem ser negativas.")
             if sum(classroom) != total or sum(mental) != total or sum(activities) != total:
-                raise ValueError("Cada distribui??o precisa somar exatamente o total de estudantes.")
+                raise ValueError("Cada distribuição precisa somar exatamente o total de estudantes.")
             if is_real and request.form.get('confirm_real') != 'on':
-                raise ValueError("Confirme que os n?meros foram coletados de uma pesquisa real.")
+                raise ValueError("Confirme que os números foram coletados de uma pesquisa real.")
             conn = get_db_connection()
             cursor = conn.cursor()
             cursor.execute("""
@@ -368,7 +368,7 @@ def dados():
         except ValueError as e:
             flash(str(e), "erro")
         except Exception:
-            flash("N?o foi poss?vel salvar os dados. Verifique a conex?o com o banco.", "erro")
+            flash("Não foi possível salvar os dados. Verifique a conex?o com o banco.", "erro")
         return redirect(url_for('dados'))
 
     conn = get_db_connection()
@@ -381,8 +381,9 @@ def dados():
     conn.close()
     research = {
         'total': row[0], 'hours': float(row[1]),
-        'classroom': json.loads(row[2]), 'mental': json.loads(row[3]),
+        'classroom': json.loads(row[2]), 'mental': ([json.loads(row[3])[0], json.loads(row[3])[1], json.loads(row[3])[2], 0] if len(json.loads(row[3])) == 3 else json.loads(row[3])),
         'activities': json.loads(row[4]), 'is_real': bool(row[5]),
+        'morning': [0, 0, 0, 0], 'night': [0, 0, 0, 0], 'routine': [0, 0, 0, 0],
         'source': 'estimativa manual'
     }
     if submissions:
@@ -417,7 +418,7 @@ def dados():
                 'total': n, 'hours': round(sum(hours_values) / n, 2),
                 'classroom': classroom, 'mental': mental, 'activities': activities,
                 'morning': morning, 'night': night, 'routine': routine,
-                'is_real': True, 'source': 'respostas an?nimas do quiz'
+                'is_real': True, 'source': 'respostas anônimas do quiz'
             }
     return render_template('dados.html', research=research)
 
@@ -441,10 +442,10 @@ def save_quiz_response():
     try:
         values = {f'q{i}': int(answers[f'q{i}']) for i in range(1, 8)}
     except (TypeError, ValueError):
-        return jsonify({'success': False, 'error': 'Respostas inv?lidas.'}), 400
+        return jsonify({'success': False, 'error': 'Respostas inválidas.'}), 400
     limits = {'q1': 4, 'q2': 4, 'q3': 4, 'q4': 4, 'q5': 4, 'q6': 4, 'q7': 5}
     if any(values[k] < 0 or values[k] >= limits[k] for k in limits):
-        return jsonify({'success': False, 'error': 'Uma ou mais op??es s?o inv?lidas.'}), 400
+        return jsonify({'success': False, 'error': 'Uma ou mais opções são inválidas.'}), 400
     import json
     conn = get_db_connection()
     cursor = conn.cursor()

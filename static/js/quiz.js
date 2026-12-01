@@ -58,13 +58,13 @@ document.addEventListener('DOMContentLoaded', function () {
             ]
         },
         {
-            pergunta: "Qual atividade offline voc? mais gostaria de fazer no tempo livre?",
+            pergunta: "Qual atividade offline você mais gostaria de fazer no tempo livre?",
             opcoes: [
                 { texto: "Ler um livro", pontos: 0 },
                 { texto: "Assistir a um filme", pontos: 0 },
-                { texto: "Cozinhar com a fam?lia", pontos: 0 },
+                { texto: "Cozinhar com a família", pontos: 0 },
                 { texto: "Sair com amigos", pontos: 0 },
-                { texto: "Ir ao parque ou ? pra?a", pontos: 0 }
+                { texto: "Ir ao parque ou à praça", pontos: 0 }
             ]
         },
     ];
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (indiceAtual < perguntas.length) {
                 carregarPergunta();
             } else {
-                salvarRespostas().then(() => mostrarResultado()).catch(() => { mostrarResultado('N?o foi poss?vel registrar suas respostas. Seu resultado foi calculado, mas n?o entrou nos gr?ficos.'); });
+                salvarRespostas().then(() => mostrarResultado()).catch(() => { mostrarResultado('Não foi possível registrar suas respostas. Seu resultado foi calculado, mas não entrou nos gráficos.'); });
             }
         }, 400);
     }
@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const saveMessage = document.createElement('p');
         saveMessage.className = aviso ? 'quiz-save-warning' : 'quiz-save-success';
-        saveMessage.textContent = aviso || '? Respostas registradas anonimamente para compor os resultados gerais da pesquisa.';
+        saveMessage.textContent = aviso || '✓ Respostas registradas anonimamente para compor os resultados gerais da pesquisa.';
         resultCard.appendChild(saveMessage);
         resultArea.style.display = 'block';
     }

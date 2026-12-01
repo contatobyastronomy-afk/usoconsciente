@@ -2,9 +2,9 @@
 {% block content %}
 <section class="dados-section">
     <header class="dados-header">
-        <span class="dados-eyebrow">USOCONSCIENTE ? CONTROLE</span>
+        <span class="dados-eyebrow">USOCONSCIENTE • CONTROLE</span>
         <h2>Painel <span class="highlight">ADM</span></h2>
-        <p>Central de gerenciamento do site e do conte?do.</p>
+        <p>Central de gerenciamento do site e do conteúdo.</p>
     </header>
     <div class="dados-kpis">
         <article class="dados-kpi"><span class="kpi-label">Contas cadastradas</span><strong>{{ users_count }}</strong></article>
@@ -13,15 +13,15 @@
         <article class="dados-kpi"><span class="kpi-label">Pontos do mapa</span><strong>{{ pins_count }}</strong></article>
     </div>
     <div class="charts-container">
-        <article class="chart-box"><h3>?? Pesquisa e dados</h3><p>Editar indicadores, distribui??es dos gr?ficos e marcar a origem dos dados como real ou fict?cia.</p><a class="btn-primary" href="{{ url_for('dados') }}">Gerenciar dados</a></article>
-        <article class="chart-box"><h3>?? Eventos</h3><p>Cadastrar eventos, datas m?ltiplas, imagens e dia todo; remover publica??es.</p><a class="btn-primary" href="{{ url_for('evento') }}">Gerenciar eventos</a></article>
-        <article class="chart-box"><h3>?? Dicas</h3><p>Publicar e remover dicas e orienta??es do projeto.</p><a class="btn-primary" href="{{ url_for('dicas') }}">Gerenciar dicas</a></article>
-        <article class="chart-box"><h3>??? Mapa</h3><p>Adicionar, editar, mover e remover pontos do mapa do campus.</p><a class="btn-primary" href="{{ url_for('mapa') }}">Gerenciar mapa</a></article>
+        <article class="chart-box"><h3>Pesquisa e dados</h3><p>Editar indicadores, distribuições dos gráficos e marcar a origem dos dados como real ou fictícia.</p><a class="btn-primary" href="{{ url_for('dados') }}">Gerenciar dados</a></article>
+        <article class="chart-box"><h3>Eventos</h3><p>Cadastrar eventos, datas múltiplas, imagens e dia todo; remover publicações.</p><a class="btn-primary" href="{{ url_for('evento') }}">Gerenciar eventos</a></article>
+        <article class="chart-box"><h3>Dicas</h3><p>Publicar e remover dicas e orientações do projeto.</p><a class="btn-primary" href="{{ url_for('dicas') }}">Gerenciar dicas</a></article>
+        <article class="chart-box"><h3>Mapa</h3><p>Adicionar, editar, mover e remover pontos do mapa do campus.</p><a class="btn-primary" href="{{ url_for('mapa') }}">Gerenciar mapa</a></article>
     </div>
     <section class="admin-panel glass">
-        <h3>?? Pr?xima etapa: presen?a e pontos</h3>
-        <p>Planejamento: participantes poder?o confirmar presen?a em eventos com a conta do site. O sistema registrar? a presen?a e acumular? pontos por participa??o. A finalidade e as recompensas dos pontos ser?o definidas antes de ativar essa fun??o.</p>
-        <span class="admin-roadmap-status">Em planejamento ? ainda n?o ativo</span>
+        <h3>Próxima etapa: presença e pontos</h3>
+        <p>Planejamento: participantes poderão confirmar presen?a em eventos com a conta do site. O sistema registrará a presença e acumulará pontos por participação. A finalidade e as recompensas dos pontos ser?o definidas antes de ativar essa função.</p>
+        <span class="admin-roadmap-status">Em planejamento — ainda não disponível</span>
     </section>
 </section>
 {% endblock %}
