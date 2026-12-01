@@ -56,7 +56,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 { texto: "Ansioso(a)", pontos: 3 },
                 { texto: "Muito ansioso(a), preciso checar", pontos: 4 }
             ]
-        }
+        },
+        {
+            pergunta: "Qual atividade offline voc? mais gostaria de fazer no tempo livre?",
+            opcoes: [
+                { texto: "Ler um livro", pontos: 0 },
+                { texto: "Assistir a um filme", pontos: 0 },
+                { texto: "Cozinhar com a fam?lia", pontos: 0 },
+                { texto: "Sair com amigos", pontos: 0 },
+                { texto: "Ir ao parque ou ? pra?a", pontos: 0 }
+            ]
+        },
     ];
 
     // ==========================================
@@ -147,30 +157,42 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.type = 'button';
             btn.className = 'quiz-option';
             btn.innerHTML = `<span class="quiz-option-letter">${String.fromCharCode(65 + i)}</span> ${op.texto}`;
-            btn.addEventListener('click', () => selecionarOpcao(btn, op.pontos));
+            btn.addEventListener('click', () => selecionarOpcao(btn, op.pontos, i));
             quizOptions.appendChild(btn);
         });
     }
 
-    function selecionarOpcao(btn, pontos) {
+    function selecionarOpcao(btn, pontos, opcaoIndice) {
         // Desabilita todos para evitar duplo clique
         document.querySelectorAll('.quiz-option').forEach(b => b.disabled = true);
         btn.classList.add('selecionado');
 
         pontuacao += pontos;
-        respostas.push(pontos);
+        respostas.push(opcaoIndice);
 
         setTimeout(() => {
             indiceAtual++;
             if (indiceAtual < perguntas.length) {
                 carregarPergunta();
             } else {
-                mostrarResultado();
+                salvarRespostas().then(() => mostrarResultado()).catch(() => { mostrarResultado('N?o foi poss?vel registrar suas respostas. Seu resultado foi calculado, mas n?o entrou nos gr?ficos.'); });
             }
         }, 400);
     }
 
-    function mostrarResultado() {
+    async function salvarRespostas() {
+        const payload = {};
+        respostas.forEach((value, index) => { payload["q" + (index + 1)] = value; });
+        const response = await fetch('/quiz/responder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ answers: payload })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'Falha ao registrar respostas');
+    }
+
+    function mostrarResultado(aviso = '') {
         quizArea.style.display = 'none';
         progressBar.style.width = '100%';
 
@@ -194,6 +216,10 @@ document.addEventListener('DOMContentLoaded', function () {
             tipsList.appendChild(li);
         });
 
+        const saveMessage = document.createElement('p');
+        saveMessage.className = aviso ? 'quiz-save-warning' : 'quiz-save-success';
+        saveMessage.textContent = aviso || '? Respostas registradas anonimamente para compor os resultados gerais da pesquisa.';
+        resultCard.appendChild(saveMessage);
         resultArea.style.display = 'block';
     }
 

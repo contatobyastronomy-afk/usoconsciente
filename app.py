@@ -132,6 +132,14 @@ def init_db():
     """)
 
     cursor.execute("""
+        CREATE TABLE IF NOT EXISTS quiz_responses (
+            id BIGSERIAL PRIMARY KEY,
+            answers JSONB NOT NULL,
+            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS tips (
             id SERIAL PRIMARY KEY,
             categoria TEXT NOT NULL,
@@ -336,7 +344,7 @@ def dados():
             is_real = request.form.get('is_real') == 'on'
             if total < 1 or not 0 <= hours <= 24:
                 raise ValueError("Informe um total positivo e uma m?dia entre 0 e 24 horas.")
-            if len(classroom) != 4 or len(mental) != 3 or len(activities) != 5:
+            if len(classroom) != 4 or len(mental) != 4 or len(activities) != 5:
                 raise ValueError("Confira a quantidade de n?meros em cada distribui??o.")
             if any(n < 0 for n in classroom + mental + activities):
                 raise ValueError("As quantidades n?o podem ser negativas.")
@@ -367,13 +375,50 @@ def dados():
     cursor = conn.cursor()
     cursor.execute("SELECT total_students, average_hours, classroom_counts, mental_counts, activity_counts, is_real FROM research_settings WHERE id=1")
     row = cursor.fetchone()
+    cursor.execute("SELECT answers FROM quiz_responses ORDER BY criado_em ASC")
+    submissions = [r[0] for r in cursor.fetchall()]
     cursor.close()
     conn.close()
     research = {
         'total': row[0], 'hours': float(row[1]),
         'classroom': json.loads(row[2]), 'mental': json.loads(row[3]),
-        'activities': json.loads(row[4]), 'is_real': bool(row[5])
+        'activities': json.loads(row[4]), 'is_real': bool(row[5]),
+        'source': 'estimativa manual'
     }
+    if submissions:
+        hours_midpoints = [1.0, 3.0, 5.0, 7.5]
+        hours_values = []
+        classroom = [0, 0, 0, 0]
+        mental = [0, 0, 0, 0]
+        activities = [0, 0, 0, 0, 0]
+        morning = [0, 0, 0, 0]
+        night = [0, 0, 0, 0]
+        routine = [0, 0, 0, 0]
+        for answers in submissions:
+            try:
+                values = [int(answers['q'+str(i)]) for i in range(1, 8)]
+                if not (0 <= values[0] < 4 and 0 <= values[1] < 4 and
+                        0 <= values[2] < 4 and 0 <= values[3] < 4 and
+                        0 <= values[4] < 4 and 0 <= values[5] < 4 and
+                        0 <= values[6] < 5):
+                    continue
+                hours_values.append(hours_midpoints[values[0]])
+                classroom[values[1]] += 1
+                morning[values[2]] += 1
+                night[values[3]] += 1
+                routine[values[4]] += 1
+                mental[values[5]] += 1
+                activities[values[6]] += 1
+            except (KeyError, TypeError, ValueError):
+                continue
+        n = len(hours_values)
+        if n:
+            research = {
+                'total': n, 'hours': round(sum(hours_values) / n, 2),
+                'classroom': classroom, 'mental': mental, 'activities': activities,
+                'morning': morning, 'night': night, 'routine': routine,
+                'is_real': True, 'source': 'respostas an?nimas do quiz'
+            }
     return render_template('dados.html', research=research)
 
 @app.route('/sobre')
@@ -385,6 +430,29 @@ def sobre():
 @login_required
 def quiz():
     return render_template('quiz.html')
+
+@app.route('/quiz/responder', methods=['POST'])
+@login_required
+def save_quiz_response():
+    data = request.get_json(silent=True) or {}
+    answers = data.get('answers')
+    if not isinstance(answers, dict) or set(answers.keys()) != {f'q{i}' for i in range(1, 8)}:
+        return jsonify({'success': False, 'error': 'Respostas incompletas.'}), 400
+    try:
+        values = {f'q{i}': int(answers[f'q{i}']) for i in range(1, 8)}
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Respostas inv?lidas.'}), 400
+    limits = {'q1': 4, 'q2': 4, 'q3': 4, 'q4': 4, 'q5': 4, 'q6': 4, 'q7': 5}
+    if any(values[k] < 0 or values[k] >= limits[k] for k in limits):
+        return jsonify({'success': False, 'error': 'Uma ou mais op??es s?o inv?lidas.'}), 400
+    import json
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO quiz_responses (answers) VALUES (%s::jsonb)", (json.dumps(values),))
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return jsonify({'success': True})
 
 # ========================================================
 # 💡 DICAS
