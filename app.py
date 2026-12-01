@@ -113,6 +113,25 @@ def init_db():
     cursor.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS imagem TEXT")
 
     cursor.execute("""
+        CREATE TABLE IF NOT EXISTS research_settings (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            total_students INTEGER NOT NULL DEFAULT 86,
+            average_hours REAL NOT NULL DEFAULT 12,
+            classroom_counts TEXT NOT NULL DEFAULT '[5,9,18,54]',
+            mental_counts TEXT NOT NULL DEFAULT '[6,17,63]',
+            activity_counts TEXT NOT NULL DEFAULT '[20,17,14,18,17]',
+            is_real BOOLEAN NOT NULL DEFAULT FALSE,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cursor.execute("""
+        INSERT INTO research_settings
+            (id, total_students, average_hours, classroom_counts, mental_counts, activity_counts, is_real)
+        VALUES (1, 86, 12, '[5,9,18,54]', '[6,17,63]', '[20,17,14,18,17]', FALSE)
+        ON CONFLICT (id) DO NOTHING
+    """)
+
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS tips (
             id SERIAL PRIMARY KEY,
             categoria TEXT NOT NULL,
@@ -277,15 +296,85 @@ def logout():
 def home():
     return render_template('index.html')
 
+@app.route('/admin')
+@admin_required
+def admin_dashboard():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM users")
+    users_count = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM events")
+    events_count = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM tips")
+    tips_count = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM map_pins")
+    pins_count = cursor.fetchone()[0]
+    cursor.close()
+    conn.close()
+    return render_template('admin.html', users_count=users_count, events_count=events_count,
+                           tips_count=tips_count, pins_count=pins_count)
+
 @app.route('/objetivos')
 @login_required
 def objetivos():
     return render_template('objetivos.html')
 
-@app.route('/dados')
+@app.route('/dados', methods=['GET', 'POST'])
 @login_required
 def dados():
-    return render_template('dados.html')
+    import json
+    if request.method == 'POST':
+        if not session.get('is_admin'):
+            flash("Apenas administradores podem editar os dados.", "erro")
+            return redirect(url_for('dados'))
+        try:
+            total = int(request.form.get('total_students', ''))
+            hours = float(request.form.get('average_hours', '').replace(',', '.'))
+            classroom = [int(x.strip()) for x in request.form.get('classroom_counts', '').split(',')]
+            mental = [int(x.strip()) for x in request.form.get('mental_counts', '').split(',')]
+            activities = [int(x.strip()) for x in request.form.get('activity_counts', '').split(',')]
+            is_real = request.form.get('is_real') == 'on'
+            if total < 1 or not 0 <= hours <= 24:
+                raise ValueError("Informe um total positivo e uma m?dia entre 0 e 24 horas.")
+            if len(classroom) != 4 or len(mental) != 3 or len(activities) != 5:
+                raise ValueError("Confira a quantidade de n?meros em cada distribui??o.")
+            if any(n < 0 for n in classroom + mental + activities):
+                raise ValueError("As quantidades n?o podem ser negativas.")
+            if sum(classroom) != total or sum(mental) != total or sum(activities) != total:
+                raise ValueError("Cada distribui??o precisa somar exatamente o total de estudantes.")
+            if is_real and request.form.get('confirm_real') != 'on':
+                raise ValueError("Confirme que os n?meros foram coletados de uma pesquisa real.")
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            cursor.execute("""
+                UPDATE research_settings
+                SET total_students=%s, average_hours=%s, classroom_counts=%s,
+                    mental_counts=%s, activity_counts=%s, is_real=%s,
+                    updated_at=CURRENT_TIMESTAMP
+                WHERE id=1
+            """, (total, hours, json.dumps(classroom), json.dumps(mental), json.dumps(activities), is_real))
+            conn.commit()
+            cursor.close()
+            conn.close()
+            flash("Dados da pesquisa atualizados.", "sucesso")
+        except ValueError as e:
+            flash(str(e), "erro")
+        except Exception:
+            flash("N?o foi poss?vel salvar os dados. Verifique a conex?o com o banco.", "erro")
+        return redirect(url_for('dados'))
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT total_students, average_hours, classroom_counts, mental_counts, activity_counts, is_real FROM research_settings WHERE id=1")
+    row = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    research = {
+        'total': row[0], 'hours': float(row[1]),
+        'classroom': json.loads(row[2]), 'mental': json.loads(row[3]),
+        'activities': json.loads(row[4]), 'is_real': bool(row[5])
+    }
+    return render_template('dados.html', research=research)
 
 @app.route('/sobre')
 @login_required

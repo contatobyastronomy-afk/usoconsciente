@@ -33,6 +33,7 @@
                 <li><a href="/mapa">Mapa</a></li>
                 <li><a href="/dados">Dados</a></li>
                 <li><a href="/sobre">Sobre</a></li>
+                {% if current_is_admin %}<li><a href="/admin" class="admin-nav-link">Painel ADM</a></li>{% endif %}
             </ul>
         </nav>
 

@@ -1972,3 +1972,13 @@ footer {
 }
 .event-card.glass { overflow: hidden; }
 .event-form input[type="file"] { width: 100%; max-width: 100%; }
+
+
+/* Painel administrativo e editor da pesquisa */
+.admin-nav-link { color: var(--neon-blue) !important; font-weight: 700; }
+.dados-admin-editor { margin: 2rem 0; }
+.dados-admin-editor > p, .admin-panel > p { color: var(--text-muted); line-height: 1.6; }
+.dados-admin-editor small { display:block; color:var(--text-muted); margin:4px 0 8px; }
+.dados-real { border-color: rgba(54,183,160,.55) !important; }
+.admin-roadmap-status { display:inline-block; margin-top:12px; color:var(--neon-blue); font-weight:700; }
+.dados-admin-editor [hidden] { display:none !important; }
